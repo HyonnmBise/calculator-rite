@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator RITE</title>
+<style>
+* { box-sizing: border-box; }
+
+:root {
+    --bg: #f2f2f2;
+    --text: #222;
+    --surface: #fff;
+    --button: #333;
+    --button-text: #fff;
+    --muted: #666;
+    --accent: #247a9b;
+    --operator: #666;
+    --border: rgba(0,0,0,.08);
+    --shadow: 0 5px 18px rgba(0,0,0,.07);
+}
+body[data-theme="b"] {
+    --bg: #17191d;
+    --text: #f4f4f4;
+    --surface: #252a31;
+    --button: #3b424c;
+    --button-text: #fff;
+    --muted: #b8bec8;
+    --accent: #aeb8c5;
+    --operator: #59616d;
+    --border: rgba(255,255,255,.09);
+    --shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+body[data-theme="c"] {
+    --bg: #eaf5ff;
+    --text: #17334d;
+    --surface: #fff;
+    --button: #2879bd;
+    --button-text: #fff;
+    --muted: #54718b;
+    --accent: #168bd2;
+    --operator: #56a4d8;
+    --border: rgba(30,110,170,.13);
+    --shadow: 0 6px 20px rgba(34,111,170,.12);
+}
+body[data-theme="d"] {
+    --bg: #e9edf5;
+    --text: #252b3b;
+    --surface: rgba(255,255,255,.72);
+    --button: rgba(80,100,140,.82);
+    --button-text: #fff;
+    --muted: #667087;
+    --accent: #7b72c9;
+    --operator: #7772a8;
+    --border: rgba(255,255,255,.65);
+    --shadow: 0 8px 28px rgba(55,65,100,.14);
+}
+
+body[data-theme="e"] {
+    --bg: #10251b; --text: #e8f5df; --surface: #1b3828;
+    --button: #285b3b; --button-text: #f3ffe9; --muted: #a6c5a5;
+    --accent: #8bc34a; --operator: #477c45;
+    --border: rgba(150,220,130,.2); --shadow: 0 6px 20px rgba(0,0,0,.3);
+    background-image: radial-gradient(circle at 15% 20%, rgba(95,180,80,.18), transparent 35%), radial-gradient(circle at 85% 80%, rgba(30,110,60,.25), transparent 40%);
+}
+body[data-theme="e"]::before, body[data-theme="e"]::after {
+    content: "🌿"; position: fixed; font-size: 90px; opacity: .13;
+    pointer-events: none; z-index: 0; animation: jungleSway 5s ease-in-out infinite alternate;
+}
+body[data-theme="e"]::before { top: 10px; left: -15px; }
+body[data-theme="e"]::after { bottom: 10px; right: -15px; animation-delay: -2.5s; }
+@keyframes jungleSway {
+    from { transform: rotate(-8deg) translateY(0); }
+    to { transform: rotate(8deg) translateY(12px); }
+}
+body[data-theme="e"] button { box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+body[data-theme="f"] {
+    --bg: #100d24; --text: #f5edff; --surface: #21183d;
+    --button: #302052; --button-text: #fff; --muted: #b9a7df;
+    --accent: #e040fb; --operator: #512b83;
+    --border: rgba(180,100,255,.4); --shadow: 0 0 15px rgba(160,70,255,.2);
+    background-image: radial-gradient(circle at 15% 20%, rgba(0,220,255,.18), transparent 35%), radial-gradient(circle at 85% 75%, rgba(230,0,255,.2), transparent 40%);
+}
+body[data-theme="f"] button {
+    border: 1px solid rgba(180,100,255,.5);
+    box-shadow: 0 0 5px rgba(180,100,255,.5), 0 0 12px rgba(0,220,255,.2);
+    transition: .25s;
+}
+body[data-theme="f"] button:active {
+    box-shadow: 0 0 10px #00eaff, 0 0 25px #e040fb;
+    transform: scale(.96);
+}
+body[data-theme="f"] #display { text-shadow: 0 0 5px #00eaff, 0 0 15px #e040fb; }
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+    transition: background .25s, color .25s;
+}
+.container { max-width: 420px; margin: auto; text-align: center; }
+.header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 15px;
+}
+.header h1 { font-size: 24px; margin: 0; flex: 1; }
+.header-spacer { width: 48px; flex-shrink: 0; }
+button {
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 15px; font-size: 16px; cursor: pointer;
+    background: var(--button); color: var(--button-text);
+    transition: transform .12s, opacity .12s, background .2s;
+}
+button:active { opacity: .75; transform: scale(.98); }
+.hamburger { width: 48px; height: 45px; padding: 0; font-size: 27px; }
+.menu { display: flex; gap: 8px; margin: 15px 0; }
+.menu button { flex: 1; min-width: 0; padding: 15px 2px; font-size: 15px; min-height: 65px; }
+.page { display: none; }
+.page.active { display: block; }
+#display {
+    width: 100%; height: 75px; font-size: 30px; text-align: right;
+    padding: 15px; border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 10px; background: var(--surface); color: var(--text);
+    box-shadow: var(--shadow);
+}
+.number-buttons {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px;
+}
+.number-buttons button { width: 23%; padding: 15px 5px; min-height: 65px; font-size: 20px; }
+.operator { background: var(--operator); }
+.utility-row { display: flex; gap: 6px; margin-top: 8px; }
+.utility-row button { flex: 1; padding: 14px 4px; min-width: 0; font-size: 14px; }
+.tax-button { background: #247a9b; }
+.clear-button { background: #c94a4a; }
+.split-button { background: #398b62; }
+.panel {
+    background: var(--surface); color: var(--text); padding: 18px;
+    border: 1px solid var(--border); border-radius: 12px;
+    margin-top: 15px; box-shadow: var(--shadow);
+}
+.panel h2 { margin-top: 0; }
+.panel button { margin: 5px; }
+.option-row { display: flex; gap: 8px; margin: 10px 0; }
+.option-row button { flex: 1; margin: 0; }
+.selected { background: var(--accent) !important; outline: 3px solid rgba(120,180,220,.35); }
+.action-button { width: 100%; background: #398b62; margin-top: 12px !important; }
+.result { font-size: 18px; font-weight: bold; margin-top: 15px; line-height: 1.8; overflow-wrap: anywhere; }
+.people-control { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 15px 0; }
+.people-control button { width: 60px; height: 55px; font-size: 24px; background: #398b62; }
+#peopleNumber { font-size: 26px; font-weight: bold; min-width: 65px; }
+#counterValue { font-size: 55px; margin: 25px 0; }
+#stopwatchDisplay { font-size: 38px; margin: 25px 0; }
+#laps { text-align: left; margin-top: 15px; line-height: 1.8; }
+.small-button { margin: 5px; min-width: 100px; }
+.overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55);
+    z-index: 100; opacity: 0; visibility: hidden; transition: .3s;
+}
+.overlay.open { opacity: 1; visibility: visible; }
+.side-menu {
+    position: fixed; top: 0; left: 0; width: 280px; max-width: 80%;
+    height: 100%; background: var(--surface); color: var(--text);
+    z-index: 101; padding: 25px 20px; transform: translateX(-100%);
+    transition: .3s; text-align: left; box-shadow: 5px 0 20px rgba(0,0,0,.15);
+}
+.side-menu.open { transform: translateX(0); }
+.side-menu h2 { margin-top: 10px; margin-bottom: 30px; }
+.side-menu button {
+    width: 100%; text-align: left; margin-bottom: 12px;
+    background: var(--bg); color: var(--text);
+}
+.close-menu { text-align: right !important; background: transparent !important; font-size: 25px; padding: 5px !important; }
+.history-item {
+    background: var(--surface); color: var(--text); padding: 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    margin: 10px 0; text-align: left; overflow-wrap: anywhere;
+    box-shadow: var(--shadow);
+}
+.history-item small { display: block; opacity: .7; margin-top: 5px; }
+.history-item button { width: 100%; margin-top: 9px; }
+.history-delete { background: #c94a4a; width: 100%; margin-top: 15px; }
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+.theme-card {
+    padding: 14px 8px; border-radius: 13px; border: 2px solid var(--border);
+    background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+    min-height: 112px;
+}
+.theme-card .swatches { display: flex; justify-content: center; gap: 6px; margin: 8px 0; }
+.swatch { width: 20px; height: 20px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.12); }
+.theme-card.current { border-color: var(--accent); }
+.theme-card.locked { opacity: .72; }
+.theme-note { font-size: 12px; color: var(--muted); margin: 5px 0 0; }
+.back-button { margin-top: 18px; min-width: 120px; }
+@media (max-width: 360px) {
+    body { padding: 12px; }
+    .header h1 { font-size: 21px; }
+    .menu button { font-size: 13px; }
+}
+/* 単位変換の選択欄を大きくする */
+#unit select {
+    width: 100%;
+    min-height: 65px;
+    font-size: 22px;
+    padding: 12px;
+    border-radius: 10px;
+}
+/* 単位変換の数値入力欄を大きくする */
+#unitValue {
+    width: 100%;
+    height: 65px;
+    font-size: 24px;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+}
+</style>
+</head>
+<body data-theme="a">
+<div id="overlay" class="overlay" onclick="closeMenu()"></div>
+<nav id="sideMenu" class="side-menu" aria-label="メニュー">
+    <button class="close-menu" onclick="closeMenu()" aria-label="閉じる">×</button>
+    <h2>Calculator RITE</h2>
+    <button onclick="openHistory()">📜 計算履歴</button>
+    <button onclick="openSettings()">⚙️ 設定</button>
+<button onclick="showPage('unit'); closeMenu()">📏 単位変換</button>
+</nav>
+
+<div class="container">
+    <div class="header">
+        <button class="hamburger" onclick="openMenu()" aria-label="メニューを開く">☰</button>
+        <h1>Calculator RITE</h1>
+        <div class="header-spacer"></div>
+    </div>
+
+    <div class="menu">
+        <button onclick="showPage('calculator')">電卓</button>
+        <button onclick="showPage('counter')">カウンター</button>
+        <button onclick="showPage('stopwatch')">ストップウォッチ</button>
+    </div>
+
+    <!-- 電卓 -->
+    <div id="calculator" class="page active">
+        <input type="text" id="display" value="0" readonly>
+        <div class="number-buttons">
+            <button onclick="press('7')">7</button><button onclick="press('8')">8</button>
+            <button onclick="press('9')">9</button><button class="operator" onclick="press('/')">÷</button>
+            <button onclick="press('4')">4</button><button onclick="press('5')">5</button>
+            <button onclick="press('6')">6</button><button class="operator" onclick="press('*')">×</button>
+            <button onclick="press('1')">1</button><button onclick="press('2')">2</button>
+            <button onclick="press('3')">3</button><button class="operator" onclick="press('-')">−</button>
+            <button onclick="press('0')">0</button><button onclick="press('.')">.</button>
+            <button class="operator" onclick="calculate()">＝</button><button class="operator" onclick="press('+')">＋</button>
+        </div>
+        <div class="utility-row">
+            <button class="tax-button" onclick="togglePanel('taxPanel')">消費税</button>
+            <button class="clear-button" onclick="clearDisplay()">クリア</button>
+            <button class="split-button" onclick="togglePanel('splitPanel')">割り勘</button>
+        </div>
+
+        <div id="taxPanel" class="panel" style="display:none;">
+            <h2>消費税計算</h2>
+            <p>税率を選択</p>
+            <div class="option-row">
+                <button id="tax8" onclick="selectTaxRate(8)">8％</button>
+                <button id="tax10" onclick="selectTaxRate(10)" class="selected">10％</button>
+            </div>
+            <p>計算方法を選択</p>
+            <div class="option-row">
+                <button id="taxExclusive" onclick="selectTaxMode('exclusive')" class="selected">税抜 → 税込</button>
+                <button id="taxInclusive" onclick="selectTaxMode('inclusive')">税込 → 税抜</button>
+            </div>
+            <p>電卓に入力した金額を使って計算するよ。</p>
+            <button class="action-button" onclick="calculateTax()">計算する</button>
+            <div id="taxResult" class="result"></div>
+        </div>
+
+        <div id="splitPanel" class="panel" style="display:none;">
+            <h2>割り勘計算</h2>
+            <p>人数を選択</p>
+            <div class="people-control">
+                <button onclick="changePeople(-1)">−</button>
+                <div id="peopleNumber">2人</div>
+                <button onclick="changePeople(1)">＋</button>
+            </div>
+            <p>電卓に入力した金額を使って計算するよ。</p>
+            <button class="action-button" onclick="calculateSplit()">計算する</button>
+            <div id="splitResult" class="result"></div>
+        </div>
+    </div>
+
+    <!-- 単位変換 -->
+<div id="unit" class="page">
+    <h2>単位変換</h2>
+
+    <div class="panel">
+        <p>変換する種類</p>
+        <select id="unitType" onchange="updateUnitOptions()">
+            <option value="length">長さ</option>
+            <option value="weight">重さ</option>
+            <option value="volume">容量</option>
+            <option value="area">面積</option>
+            <option value="speed">速度</option>
+            <option value="temperature">温度</option>
+        </select>
+
+        <p>変換元</p>
+        <select id="unitFrom"></select>
+
+        <p>変換先</p>
+        <select id="unitTo"></select>
+
+        <p>数値</p>
+        <input type="number" id="unitValue" value="1">
+
+        <button class="action-button" onclick="convertUnit()">変換する</button>
+
+        <div id="unitResult" class="result"></div>
+    </div>
+
+    <button onclick="showPage('calculator')">電卓に戻る</button>
+</div>
+
+<!-- カウンター -->
+    <div id="counter" class="page">
+        <h2>カウンター</h2>
+        <div id="counterValue">0</div>
+        <button class="small-button" onclick="changeCount(1)">＋ 増やす</button>
+        <button class="small-button" onclick="changeCount(-1)">− 減らす</button>
+        <br><button class="small-button" onclick="resetCount()">リセット</button>
+    </div>
+
+    <!-- ストップウォッチ -->
+    <div id="stopwatch" class="page">
+        <h2>ストップウォッチ</h2>
+        <div id="stopwatchDisplay">00:00:00.0</div>
+        <button class="small-button" onclick="startWatch()">スタート</button>
+        <button class="small-button" onclick="stopWatch()">ストップ</button>
+        <button class="small-button" onclick="resetWatch()">リセット</button>
+        <button class="small-button" onclick="lapWatch()">ラップ</button>
+        <div id="laps"></div>
+    </div>
+
+    <!-- 計算履歴 -->
+    <div id="history" class="page">
+        <h2>📜 計算履歴</h2>
+        <div id="historyList"></div>
+        <button class="history-delete" onclick="clearHistory()">履歴をすべて削除</button>
+        <br><br><button onclick="showPage('calculator')">電卓に戻る</button>
+    </div>
+
+    <!-- 設定・テーマ -->
+    <div id="settings" class="page">
+        <h2>⚙️ 設定</h2>
+        <div class="panel">
+            <h3>テーマ設定</h3>
+            <p>好きなデザインを選んでね。</p>
+            <div class="theme-grid">
+                <button class="theme-card" id="theme-a" onclick="selectTheme('a')">
+                    <strong>A シンプル</strong>
+                    <div class="swatches"><span class="swatch" style="background:#f2f2f2"></span><span class="swatch" style="background:#333"></span></div>
+                    <small>無料</small>
+                </button>
+                <button class="theme-card" id="theme-b" onclick="selectTheme('b')">
+                    <strong>B ダーク</strong>
+                    <div class="swatches"><span class="swatch" style="background:#17191d"></span><span class="swatch" style="background:#aeb8c5"></span></div>
+                    <small>無料</small>
+                </button>
+                <button class="theme-card locked" id="theme-c" onclick="selectTheme('c')">
+                    <strong>C ブルー 🔒</strong>
+                    <div class="swatches"><span class="swatch" style="background:#eaf5ff"></span><span class="swatch" style="background:#168bd2"></span></div>
+                    <small>🔒 プレミアム限定・ロック中</small>
+                </button>
+                <button class="theme-card locked" id="theme-d" onclick="selectTheme('d')">
+                    <strong>D ガラス 🔒</strong>
+                    <div class="swatches"><span class="swatch" style="background:#e9edf5"></span><span class="swatch" style="background:#7b72c9"></span></div>
+                   <small>🔒 プレミアム限定・ロック中</small>
+                </button>
+                <button class="theme-card" id="theme-e" onclick="selectTheme('e')">
+                    <strong>E ジャングル 🌿</strong>
+                    <div class="swatches"><span class="swatch" style="background:#10251b"></span><span class="swatch" style="background:#8bc34a"></span></div>
+                    <small>🔒 プレミアム限定・ロック中</small>
+                </button>
+                <button class="theme-card" id="theme-f" onclick="selectTheme('f')">
+                    <strong>F ネオン ⚡</strong>
+                    <div class="swatches"><span class="swatch" style="background:#100d24"></span><span class="swatch" style="background:#e040fb"></span></div>
+                    <small>🔒 プレミアム限定・ロック中</small>
+                </button>
+            </div>
+            <p class="theme-note">※ A・Bは無料。C・D・E・Fはプレミアム限定です。</p>
+        </div>
+        <button class="back-button" onclick="showPage('calculator')">戻る</button>
+    </div>
+</div>
+
+<script>
+// プレミアム購入状態
+let isPremium = localStorage.getItem('calculatorRitePremium') === 'true';
+
+// ページ切り替え
+function showPage(pageName) {
+    document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+    document.getElementById(pageName).classList.add('active');
+}
+function openMenu() {
+    document.getElementById('sideMenu').classList.add('open');
+    document.getElementById('overlay').classList.add('open');
+}
+function closeMenu() {
+    document.getElementById('sideMenu').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+}
+function openHistory() {
+    closeMenu();
+    showPage('history');
+    updateHistory();
+}
+function openSettings() {
+    closeMenu();
+    showPage('settings');
+    updateThemeCards();
+}
+
+// テーマ設定
+const themeNames = {a: 'シンプル', b: 'ダーク', c: 'ブルー', d: 'ガラス', e: 'ジャングル', f: 'ネオン'};
+function applyTheme(theme) {
+    document.body.dataset.theme = theme;
+    localStorage.setItem('calculatorRiteTheme', theme);
+    updateThemeCards();
+}
+function selectTheme(theme) {
+    if (['c', 'd', 'e', 'f'].includes(theme) && !isPremium) {
+        alert(themeNames[theme] + 'テーマはプレミアム限定です！');
+        showPage('premiumPage');
+        return;
+    }
+
+    applyTheme(theme);
+}
+function updateThemeCards() {
+    const current = document.body.dataset.theme || 'a';
+    ['a','b','c','d','e','f'].forEach(theme => {
+        const card = document.getElementById('theme-' + theme);
+        if (card) card.classList.toggle('current', current === theme);
+    });
+}
+function loadTheme() {
+    const saved = localStorage.getItem('calculatorRiteTheme');
+    const validThemes = ['a', 'b', 'c', 'd', 'e', 'f'];
+
+    if (['c', 'd', 'e', 'f'].includes(saved) && !isPremium) {
+        applyTheme('a');
+        return;
+    }
+
+    applyTheme(validThemes.includes(saved) ? saved : 'a');
+}
+// 履歴（最大50件・端末内に保存）
+let historyList = [];
+try {
+    const savedHistory = JSON.parse(localStorage.getItem('calculatorHistory') || '[]');
+    if (Array.isArray(savedHistory)) historyList = savedHistory;
+} catch (error) {
+    historyList = [];
+}
+function saveHistory() {
+    localStorage.setItem('calculatorHistory', JSON.stringify(historyList));
+}
+function addHistory(title, detail, value = null) {
+    historyList.unshift({
+        title: title,
+        detail: detail,
+        time: new Date().toLocaleString('ja-JP'),
+        value: value
+    });
+    if (historyList.length > 50) historyList.pop();
+    saveHistory();
+    updateHistory();
+}
+function updateHistory() {
+    const list = document.getElementById('historyList');
+    if (historyList.length === 0) {
+        list.innerHTML = '<p>まだ計算履歴はありません。</p>';
+        return;
+    }
+    list.innerHTML = '';
+    historyList.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        const title = document.createElement('strong');
+        title.textContent = item.title;
+        const detail = document.createElement('div');
+        detail.textContent = item.detail;
+        const time = document.createElement('small');
+        time.textContent = item.time;
+        div.appendChild(title);
+        div.appendChild(detail);
+        div.appendChild(time);
+
+        if (item.value !== null && item.value !== undefined) {
+            const restoreButton = document.createElement('button');
+            restoreButton.textContent = '電卓に戻す';
+            restoreButton.onclick = function() {
+                expression = String(item.value);
+                document.getElementById('display').value = expression;
+                justCalculated = true;
+                clearResults();
+                showPage('calculator');
+            };
+            div.appendChild(restoreButton);
+        }
+
+        const deleteButton = document.createElement('button');
+        deleteButton.textContent = 'この履歴を削除';
+        deleteButton.className = 'history-delete';
+        deleteButton.onclick = function() {
+            historyList.splice(index, 1);
+            saveHistory();
+            updateHistory();
+        };
+        div.appendChild(deleteButton);
+        list.appendChild(div);
+    });
+}
+function clearHistory() {
+    if (!confirm('計算履歴をすべて削除しますか？')) return;
+    historyList = [];
+    saveHistory();
+    updateHistory();
+}
+
+// パネル切り替え
+function togglePanel(panelId) {
+    const panel = document.getElementById(panelId);
+    if (panel.style.display === 'none') {
+        document.getElementById('taxPanel').style.display = 'none';
+        document.getElementById('splitPanel').style.display = 'none';
+        panel.style.display = 'block';
+    } else {
+        panel.style.display = 'none';
+    }
+}
+
+// 電卓
+let expression = '';
+let justCalculated = false;
+function press(value) {
+    const display = document.getElementById('display');
+    if (justCalculated && /[0-9.]/.test(value)) expression = '';
+    justCalculated = false;
+    expression += value;
+    display.value = expression;
+    clearResults();
+}
+function clearDisplay() {
+    expression = '';
+    justCalculated = false;
+    document.getElementById('display').value = '0';
+    clearResults();
+}
+function calculate() {
+    const display = document.getElementById('display');
+    if (!expression) return;
+    try {
+        if (!/^[0-9+\-*/.() ]+$/.test(expression)) throw new Error();
+        const original = expression;
+        const result = Function('"use strict"; return (' + expression + ')')();
+        if (!Number.isFinite(result)) throw new Error();
+        expression = String(Number(result.toFixed(10)));
+        display.value = expression;
+        justCalculated = true;
+        addHistory('電卓', original + ' = ' + expression, expression);
+        clearResults();
+    } catch (error) {
+        display.value = 'エラー';
+        expression = '';
+        justCalculated = false;
+    }
+}
+function getAmount() {
+    if (!expression || (!justCalculated && /[+\-*/.]$/.test(expression))) return null;
+    const amount = Number(expression);
+    if (!Number.isFinite(amount) || amount < 0) return null;
+    return amount;
+}
+function clearResults() {
+    document.getElementById('taxResult').textContent = '';
+    document.getElementById('splitResult').textContent = '';
+}
+
+// 消費税
+let taxRate = 10;
+let taxMode = 'exclusive';
+function selectTaxRate(rate) {
+    taxRate = rate;
+    document.getElementById('tax8').classList.toggle('selected', rate === 8);
+    document.getElementById('tax10').classList.toggle('selected', rate === 10);
+    clearResults();
+}
+function selectTaxMode(mode) {
+    taxMode = mode;
+    document.getElementById('taxExclusive').classList.toggle('selected', mode === 'exclusive');
+    document.getElementById('taxInclusive').classList.toggle('selected', mode === 'inclusive');
+    clearResults();
+}
+function calculateTax() {
+    const amount = getAmount();
+    const result = document.getElementById('taxResult');
+    if (amount === null) {
+        result.textContent = '先に電卓で金額を入力してね。';
+        return;
+    }
+    let base, tax, total;
+    if (taxMode === 'exclusive') {
+        base = Math.round(amount);
+        total = Math.round(base * (1 + taxRate / 100));
+        tax = total - base;
+    } else {
+        total = Math.round(amount);
+        base = Math.round(total / (1 + taxRate / 100));
+        tax = total - base;
+    }
+    result.innerHTML =
+        '税抜価格：' + base.toLocaleString('ja-JP') + '円<br>' +
+        '消費税：' + tax.toLocaleString('ja-JP') + '円<br>' +
+        '税込価格：' + total.toLocaleString('ja-JP') + '円';
+    addHistory('消費税計算',
+        total.toLocaleString('ja-JP') + '円（税率' + taxRate + '％）');
+}
+
+// 割り勘
+let people = 2;
+function changePeople(number) {
+    people += number;
+    if (people < 1) people = 1;
+    document.getElementById('peopleNumber').textContent = people + '人';
+    document.getElementById('splitResult').textContent = '';
+}
+function calculateSplit() {
+    const total = getAmount();
+    const result = document.getElementById('splitResult');
+    if (total === null || !Number.isSafeInteger(total)) {
+        result.textContent = '電卓で1円単位の金額を入力してね。';
+        return;
+    }
+    const each = Math.floor(total / people);
+    const remainder = total % people;
+    result.innerHTML =
+        '合計金額：' + total.toLocaleString('ja-JP') + '円<br>' +
+        '人数：' + people + '人<br>' +
+        '1人あたり：' + each.toLocaleString('ja-JP') + '円<br>' +
+        '余り：' + remainder.toLocaleString('ja-JP') + '円';
+    addHistory('割り勘計算',
+        total.toLocaleString('ja-JP') + '円 ÷ ' + people + '人 = ' +
+        each.toLocaleString('ja-JP') + '円');
+}
+
+// カウンター
+let count = 0;
+function changeCount(number) {
+    count += number;
+    document.getElementById('counterValue').textContent = count;
+}
+function resetCount() {
+    count = 0;
+    document.getElementById('counterValue').textContent = count;
+}
+
+// ストップウォッチ
+let startTime = 0;
+let elapsed = 0;
+let timer = null;
+function updateWatch() {
+    const current = elapsed + (Date.now() - startTime);
+    const totalSeconds = Math.floor(current / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const milliseconds = Math.floor((current % 1000) / 100);
+    document.getElementById('stopwatchDisplay').textContent =
+        String(hours).padStart(2, '0') + ':' +
+        String(minutes).padStart(2, '0') + ':' +
+        String(seconds).padStart(2, '0') + '.' + milliseconds;
+}
+function startWatch() {
+    if (timer !== null) return;
+    startTime = Date.now();
+    timer = setInterval(updateWatch, 50);
+}
+function stopWatch() {
+    if (timer === null) return;
+    elapsed += Date.now() - startTime;
+    clearInterval(timer);
+    timer = null;
+    updateWatch();
+}
+function resetWatch() {
+    clearInterval(timer);
+    timer = null;
+    startTime = 0;
+    elapsed = 0;
+    document.getElementById('stopwatchDisplay').textContent = '00:00:00.0';
+    document.getElementById('laps').innerHTML = '';
+}
+function lapWatch() {
+    if (timer === null) return;
+    const current = elapsed + (Date.now() - startTime);
+    const totalSeconds = Math.floor(current / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const milliseconds = Math.floor((current % 1000) / 100);
+    const time = String(hours).padStart(2, '0') + ':' +
+        String(minutes).padStart(2, '0') + ':' +
+        String(seconds).padStart(2, '0') + '.' + milliseconds;
+    const laps = document.getElementById('laps');
+    const lapNumber = laps.children.length + 1;
+    const row = document.createElement('div');
+    row.textContent = 'ラップ ' + lapNumber + '：' + time;
+    laps.prepend(row);
+}
+// 単位変換データ
+const unitData = {
+    length: {
+        mm: 0.001,
+        cm: 0.01,
+        m: 1,
+        km: 1000
+    },
+    weight: {
+        mg: 0.001,
+        g: 1,
+        kg: 1000
+    },
+    volume: {
+        mL: 0.001,
+        L: 1
+    },
+    area: {
+        'cm²': 0.0001,
+        'm²': 1,
+        'km²': 1000000
+    },
+    speed: {
+        'm/s': 1,
+        'km/h': 1 / 3.6
+    }
+};
+
+function updateUnitOptions() {
+    const type = document.getElementById('unitType').value;
+    const from = document.getElementById('unitFrom');
+    const to = document.getElementById('unitTo');
+
+    from.innerHTML = '';
+    to.innerHTML = '';
+
+    let units;
+
+    if (type === 'temperature') {
+        units = ['℃', '℉'];
+    } else {
+        units = Object.keys(unitData[type]);
+    }
+
+    units.forEach(unit => {
+        from.add(new Option(unit, unit));
+        to.add(new Option(unit, unit));
+    });
+
+    if (units.length > 1) {
+        to.selectedIndex = 1;
+    }
+}
+
+function convertUnit() {
+    const type = document.getElementById('unitType').value;
+    const from = document.getElementById('unitFrom').value;
+    const to = document.getElementById('unitTo').value;
+    const value = Number(document.getElementById('unitValue').value);
+
+    if (!Number.isFinite(value)) {
+        alert('数値を入力してください。');
+        return;
+    }
+
+    let result;
+
+    if (type === 'temperature') {
+        if (from === to) {
+            result = value;
+        } else if (from === '℃') {
+            result = value * 9 / 5 + 32;
+        } else {
+            result = (value - 32) * 5 / 9;
+        }
+    } else {
+        result = value * unitData[type][from] / unitData[type][to];
+    }
+
+    document.getElementById('unitResult').textContent =
+        `${value} ${from} = ${Number(result.toFixed(6))} ${to}`;
+}
+
+// 初期設定
+updateUnitOptions();// 
+
+// 保存済みテーマを反映
+loadTheme();
+updateHistory();
+
+
+// プレミアム購入処理
+function purchasePremium() {
+    alert('購入ボタンは反応しています！');
+
+    window.location.href =
+        'https://buy.stripe.com/test_9B66oA2jo85Cdpsf880ZW00';
+}
+</script>
+<!-- プレミアム購入画面 -->
+<div id="premiumPage" class="page">
+    <h2>Calculator RITE PREMIUM</h2>
+
+    <div class="panel">
+        <h3>プレミアムプラン</h3>
+        <p>すべての特別テーマが使えるようになります。</p>
+
+        <h2>300円（税込）</h2>
+        <p>買い切り・追加料金なし</p>
+
+ <button type="button" class="action-button" onclick="purchasePremium()">
+    プレミアムを購入する
+</button>
+        <p id="premiumStatus"></p>
+    </div>
+
+    <button onclick="showPage('calculator')">戻る</button>
+</div>
+</body>
+</html>
